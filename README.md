@@ -103,6 +103,46 @@ that date. It does not mean the services were called, nor that any clinician,
 institution or helpline has endorsed this app. **Re-check and update
 `LAST_CHECKED` before deploying.**
 
+## Deploying it
+
+The repository now carries the config a host needs, but **nothing deploys
+automatically**. There is no CI, no webhook, no Dockerfile and no linked
+hosting app — pushing to `main` publishes nothing by itself.
+
+| File | What it does |
+|---|---|
+| `packages.txt` | Installs the `ffmpeg` binary. Whisper shells out to it; without this the Voice tab fails on any Linux host |
+| `requirements.txt` | Pinned, with the PyTorch **CPU** extra index. Without it `torch` resolves to the multi-gigabyte CUDA build on a GPU-less host |
+| `.streamlit/config.toml` | `gatherUsageStats = false`, `maxUploadSize = 25` (matching `mindcare.audio.MAX_BYTES`), theme colours |
+
+Verified in a clean virtualenv with `pip install --dry-run -r requirements.txt`:
+the full set resolves with no conflicts and selects `torch 2.16.0+cpu`. That
+resolution was run on Windows; the Linux resolution may differ.
+
+### To put it on Streamlit Community Cloud (needs your own account)
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with the GitHub
+   account that owns this repo.
+2. **Create app** → **Deploy a public app from GitHub**.
+3. Repository: this one. Branch: `main`. Main file path: `app.py`.
+4. **Deploy**. The first build installs ffmpeg and downloads torch, so expect
+   several minutes.
+
+After that, pushes to `main` do trigger a rebuild — but only once the app
+exists and is linked. Nobody but the repository owner can create that link.
+
+> **Read this before deploying for real students.** On a hosted deployment,
+> voice recordings are **uploaded to and transcribed on the host**, not on the
+> student's device. The app says "runs on the machine hosting this app" and
+> warns about this, but you are then the data controller for whatever students
+> record. Community Cloud apps are public by default. Consider shipping the
+> hosted build as **text-only** — or host it where your institution controls
+> the server.
+
+Community Cloud memory is limited (the docs quote roughly 690 MB to 2.7 GB,
+"as of February 2024", and say it may change without notice). Whisper `tiny`
+is the default partly for that reason; `small` may exceed the limit.
+
 ## Project layout
 
 ```
