@@ -155,11 +155,8 @@ def detect_language(text: str, classifier=None) -> DetectionResult:
         return DetectionResult(None, 0.0, "too-short")
 
     if classifier is None:
-        try:  # pragma: no cover - exercised via injection in tests
-            import langid
-
-            classifier = langid.classify
-        except ImportError:
+        classifier = _default_classifier()
+        if classifier is None:
             return DetectionResult(None, 0.0, "detector-unavailable")
 
     try:
@@ -188,12 +185,40 @@ def detect_language(text: str, classifier=None) -> DetectionResult:
     return DetectionResult(language, confidence, "ok")
 
 
+_IDENTIFIER = None
+_IDENTIFIER_TRIED = False
+
+
+def _default_classifier():
+    """A langid classifier that returns real probabilities, built once.
+
+    ``langid.classify`` returns an unnormalised log-probability: a plainly
+    English sentence scores about -105, which carries no usable scale. Asking
+    langid to normalise gives a genuine 0..1 probability, which is what
+    CONFIDENCE_FLOOR is expressed in. Built lazily and cached, because loading
+    the model takes a moment.
+    """
+    global _IDENTIFIER, _IDENTIFIER_TRIED
+    if _IDENTIFIER_TRIED:
+        return _IDENTIFIER
+    _IDENTIFIER_TRIED = True
+    try:
+        from langid.langid import LanguageIdentifier, model
+
+        identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
+        _IDENTIFIER = identifier.classify
+    except Exception:  # noqa: BLE001 - ImportError or a model-format change
+        _IDENTIFIER = None
+    return _IDENTIFIER
+
+
 def _normalise(score: float) -> float:
     """Map a langid-style score into ``0..1``.
 
-    ``langid.classify`` returns a normalised probability in ``0..1`` when
-    normalisation is enabled, and a negative log-probability otherwise. Handle
-    both without pretending to more precision than we have.
+    The app's own classifier is normalised, so it yields ``0..1`` directly.
+    An injected or older classifier may return a negative log-probability; the
+    mapping below is a crude fallback for that case and is not a calibrated
+    confidence.
     """
     try:
         value = float(score)

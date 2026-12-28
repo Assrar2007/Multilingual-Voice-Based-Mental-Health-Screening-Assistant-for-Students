@@ -70,3 +70,37 @@ def test_every_supported_language_has_a_caveat():
 
 def test_choices_cover_all_supported():
     assert {c for c, _ in languages.choices()} == set(languages.supported_codes())
+
+
+def test_default_classifier_returns_real_probabilities():
+    """Regression: langid's raw log-probabilities broke the confidence floor.
+
+    `langid.classify` scores a plainly English sentence at about -105, which
+    our fallback mapping turned into 0.47 — below CONFIDENCE_FLOOR — so no
+    suggestion ever appeared. The normalised identifier must score it near 1.
+    """
+    classify = languages._default_classifier()
+    if classify is None:
+        pytest.skip("langid is not installed")
+    code, score = classify("I have exams next week and I have not been sleeping well.")
+    assert code == "en"
+    assert 0.0 <= score <= 1.0
+    assert score >= languages.CONFIDENCE_FLOOR
+
+
+def test_detection_suggests_english_for_plain_english():
+    if languages._default_classifier() is None:
+        pytest.skip("langid is not installed")
+    result = languages.detect_language(
+        "I have exams next week and I have not been sleeping well."
+    )
+    assert result.is_confident
+    assert result.language is languages.get("en")
+
+
+def test_detection_suggests_tamil_for_tamil():
+    if languages._default_classifier() is None:
+        pytest.skip("langid is not installed")
+    result = languages.detect_language("எனக்கு அடுத்த வாரம் தேர்வு இருக்கிறது")
+    assert result.is_confident
+    assert result.language is languages.get("ta")
