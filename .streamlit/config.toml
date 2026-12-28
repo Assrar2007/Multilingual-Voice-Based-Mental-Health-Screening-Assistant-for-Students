@@ -1,0 +1,21 @@
+# Deployment config. Checked into git on purpose: it contains no secrets.
+# Secrets, if ever needed, belong in .streamlit/secrets.toml, which is
+# git-ignored. This app needs none.
+
+[browser]
+# Privacy: do not send usage statistics to Streamlit. This app handles
+# recordings and personal writing, so it opts out by default.
+gatherUsageStats = false
+
+[server]
+# Must stay in step with mindcare.audio.MAX_BYTES (25 MB).
+maxUploadSize = 25
+enableXsrfProtection = true
+enableCORS = true
+
+[theme]
+base = "light"
+primaryColor = "#1f5c4b"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f7f5"
+textColor = "#16202a"

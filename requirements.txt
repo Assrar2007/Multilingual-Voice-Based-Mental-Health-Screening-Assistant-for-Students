@@ -1,14 +1,23 @@
+# Install CPU-only PyTorch. Without this line, pip pulls the CUDA build of
+# torch (several GB), which will not fit in a Streamlit Community Cloud
+# build. There is no GPU on that host, so the CPU wheel is what you want
+# anyway.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 # Core UI. st.audio_input (in-browser recording) needs Streamlit >= 1.41;
 # the app falls back to file upload on older versions.
-streamlit>=1.41
+streamlit>=1.41,<2
 
-# Local speech-to-text. Whisper also needs the `ffmpeg` binary on PATH.
+# Local speech-to-text. ALSO needs the ffmpeg binary: see packages.txt for
+# Streamlit Community Cloud, or install it yourself locally.
 openai-whisper>=20231117
-torch>=2.0
+torch>=2.2,<3
 
 # Automatic language *suggestion* only. The app works without it.
-langid>=1.1.6
+langid>=1.1.6,<2
 
 # Optional read-aloud. This is the ONLY component that sends text off the
 # machine, and only when the user presses the read-aloud button.
-gTTS>=2.5.0
+# Note: gTTS pins click<8.2, which can conflict with other packages in a
+# shared environment. Use a virtualenv.
+gTTS>=2.5.0,<3
