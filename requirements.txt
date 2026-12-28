@@ -1,6 +1,14 @@
-streamlit
-torch
-openai-whisper
-gTTS
-langid
-ffmpeg-python
+# Core UI. st.audio_input (in-browser recording) needs Streamlit >= 1.41;
+# the app falls back to file upload on older versions.
+streamlit>=1.41
+
+# Local speech-to-text. Whisper also needs the `ffmpeg` binary on PATH.
+openai-whisper>=20231117
+torch>=2.0
+
+# Automatic language *suggestion* only. The app works without it.
+langid>=1.1.6
+
+# Optional read-aloud. This is the ONLY component that sends text off the
+# machine, and only when the user presses the read-aloud button.
+gTTS>=2.5.0
