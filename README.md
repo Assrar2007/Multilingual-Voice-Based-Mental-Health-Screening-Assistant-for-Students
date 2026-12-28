@@ -154,7 +154,7 @@ mindcare/reflection.py     Topic matching, prompts, suggestions (no scoring)
 mindcare/resources.py      Support resources with provenance
 mindcare/speech.py         Opt-in gTTS, in-memory only
 mindcare/ui_text.py        User-facing copy
-tests/                     49 tests, no network or model needed
+tests/                     52 tests, no network or model needed
 ```
 
 The Whisper model is loaded through `@st.cache_resource`, so it is not
@@ -180,6 +180,30 @@ axe/Lighthouse audit have been run.
 | "Automatic language detection is not installed" | `pip install langid` (optional) |
 | Read-aloud fails | Needs internet; Google's endpoint may rate-limit. Text is unaffected |
 | Tamil/Hindi transcription is poor | Expected with the `tiny` model — change `model_size` in session state to `small` for better accuracy and slower runs |
+
+## What has actually been verified
+
+Run on 2026-12-28, on Windows 11 / Python 3.14:
+
+- **52 tests pass** (`python -m pytest`).
+- **Real voice pipeline**, end to end through the UI: an mp3 uploaded to the
+  Voice tab was transcribed by Whisper `tiny` to exactly
+  `"I have exams next week and I have not been sleeping well."`, appeared in
+  the editable review box, and produced topic matching and suggestions.
+- **Temp-file cleanup under real use**: no audio file remained in the system
+  temp directory after a genuine upload-and-transcribe cycle.
+- **Read-aloud against the live Google endpoint** — gTTS returned real audio.
+- **Language detection against the real `langid` model**: English, Hindi and
+  Tamil each score 1.000 and are suggested. French is reported as unsupported.
+  Roman-script Hinglish is detected as Swahili by `langid` and is therefore
+  also reported as unsupported — which is the intended behaviour, and a good
+  illustration of why this app never falls back to English.
+- **Dependency resolution in a clean virtualenv** (`pip --dry-run`): no
+  conflicts, `torch 2.16.0+cpu`. Run on Windows; Linux may differ.
+
+Still **not** verified: no native-speaker review of the Hindi or Tamil copy,
+no word-error-rate benchmark, no screen-reader or axe audit, no deployment to
+a hosted environment, and no clinical or institutional review.
 
 ## Known limitations
 
