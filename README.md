@@ -111,13 +111,26 @@ hosting app — pushing to `main` publishes nothing by itself.
 
 | File | What it does |
 |---|---|
-| `packages.txt` | Installs the `ffmpeg` binary. Whisper shells out to it; without this the Voice tab fails on any Linux host |
-| `requirements.txt` | Pinned, with the PyTorch **CPU** extra index. Without it `torch` resolves to the multi-gigabyte CUDA build on a GPU-less host |
+| `requirements.txt` | **Text-only** by default: streamlit, langid, gTTS. No torch, no Whisper |
+| `requirements-voice.txt` | Adds CPU-only torch and Whisper, for **local** installs |
 | `.streamlit/config.toml` | `gatherUsageStats = false`, `maxUploadSize = 25` (matching `mindcare.audio.MAX_BYTES`), theme colours |
 
-Verified in a clean virtualenv with `pip install --dry-run -r requirements.txt`:
-the full set resolves with no conflicts and selects `torch 2.16.0+cpu`. That
-resolution was run on Windows; the Linux resolution may differ.
+### Why the hosted build has no voice input
+
+Two independent reasons, both decisive:
+
+1. **Privacy.** Hosted, a recording is uploaded to that server and transcribed
+   there. The app tells students their words stay with them; shipping voice on
+   a third-party host would make that false.
+2. **Memory.** Measured on a real run: torch 205 MB, + Whisper `tiny` 460 MB,
+   491 MB after transcribing, ~650 MB once Streamlit is counted — against
+   Community Cloud's documented floor of roughly 690 MB.
+
+So the hosted build hides the Voice tab and says why, and its privacy text
+drops every mention of transcription. `mindcare/runtime.py` decides this: it
+offers voice only when `whisper` and `torch` are importable. Set
+`MINDCARE_VOICE=0` to force it off where they are installed, or `=1` to force
+it on.
 
 ### To put it on Streamlit Community Cloud (needs your own account)
 
@@ -154,7 +167,8 @@ mindcare/reflection.py     Topic matching, prompts, suggestions (no scoring)
 mindcare/resources.py      Support resources with provenance
 mindcare/speech.py         Opt-in gTTS, in-memory only
 mindcare/ui_text.py        User-facing copy
-tests/                     52 tests, no network or model needed
+mindcare/runtime.py        Whether this build offers voice input, and why not
+tests/                     61 tests, no network or model needed
 ```
 
 The Whisper model is loaded through `@st.cache_resource`, so it is not

@@ -15,7 +15,7 @@ from __future__ import annotations
 import streamlit as st
 
 from mindcare import audio as audio_mod
-from mindcare import languages, reflection, resources, speech, transcription
+from mindcare import languages, reflection, resources, runtime, speech, transcription
 from mindcare import ui_text as copy
 
 st.set_page_config(
@@ -148,15 +148,18 @@ def render_onboarding() -> None:
     st.title(f"🌱 {copy.APP_NAME}")
     st.markdown(f"<p class='mc-lede'>{copy.TAGLINE}</p>", unsafe_allow_html=True)
     st.markdown(copy.WHAT_THIS_IS)
+    voice = runtime.voice_support()
     st.subheader("What happens to what you write or say")
-    st.markdown(copy.PRIVACY_SUMMARY)
-    st.warning(copy.HOSTING_CAVEAT)
+    if voice.available:
+        st.markdown(copy.PRIVACY_SUMMARY)
+        st.warning(copy.HOSTING_CAVEAT)
+    else:
+        st.markdown(copy.PRIVACY_SUMMARY_TEXT_ONLY)
 
     st.subheader("Languages")
     for lang in languages.SUPPORTED:
-        st.markdown(
-            f"- **{lang.native_name} ({lang.english_name})** — {lang.caveat}"
-        )
+        caveat = lang.caveat if voice.available else _typing_caveat(lang)
+        st.markdown(f"- **{lang.native_name} ({lang.english_name})** — {caveat}")
     st.caption(
         "You choose the language. The app never assumes it from where you are "
         "or who you are."
@@ -168,6 +171,16 @@ def render_onboarding() -> None:
     if st.button("I've read this — continue", type="primary"):
         st.session_state["onboarded"] = True
         st.rerun()
+
+
+def _typing_caveat(lang) -> str:
+    """Language note for a text-only build, where transcription is irrelevant."""
+    if lang.gtts_code is None:
+        return (
+            "You can type in it, but read-aloud is unavailable because there is "
+            "no voice that reads it accurately."
+        )
+    return "You can type in it, and have the result read back to you."
 
 
 # --------------------------------------------------------------------------
@@ -187,7 +200,9 @@ def render_language_picker() -> None:
         horizontal=False,
     )
     st.session_state["language"] = chosen
-    st.caption(languages.get(chosen).caveat)
+    lang = languages.get(chosen)
+    st.caption(lang.caveat if runtime.voice_support().available
+               else _typing_caveat(lang))
 
 
 # --------------------------------------------------------------------------
@@ -197,7 +212,9 @@ def render_input() -> None:
     st.subheader("2. Say or write what's on your mind")
     st.caption(copy.NO_PRESSURE)
 
-    typed_tab, audio_tab = st.tabs(["✍️ Type", "🎙️ Voice"])
+    voice = runtime.voice_support()
+    tab_labels = ["✍️ Type"] + (["🎙️ Voice"] if voice.available else ["🎙️ Voice (not in this version)"])
+    typed_tab, audio_tab = st.tabs(tab_labels)
 
     with typed_tab:
         text = st.text_area(
@@ -219,6 +236,12 @@ def render_input() -> None:
                 st.rerun()
 
     with audio_tab:
+        if not voice.available:
+            if voice.reason == "disabled-by-operator":
+                st.info(runtime.OPERATOR_DISABLED_NOTICE)
+            else:
+                st.info(runtime.TEXT_ONLY_NOTICE)
+            return
         st.info(
             "Speech-to-text runs on the machine hosting this app — the "
             "recording is not uploaded to any outside service. The temporary "
@@ -427,8 +450,11 @@ def main() -> None:
     st.divider()
     with st.expander("How this app works, and what it can't do"):
         st.markdown(copy.WHAT_THIS_IS)
-        st.markdown(copy.PRIVACY_SUMMARY)
-        st.markdown(copy.HOSTING_CAVEAT)
+        if runtime.voice_support().available:
+            st.markdown(copy.PRIVACY_SUMMARY)
+            st.markdown(copy.HOSTING_CAVEAT)
+        else:
+            st.markdown(copy.PRIVACY_SUMMARY_TEXT_ONLY)
 
 
 if __name__ == "__main__":

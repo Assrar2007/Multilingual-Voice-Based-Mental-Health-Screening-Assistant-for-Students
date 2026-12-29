@@ -1,17 +1,15 @@
-# Install CPU-only PyTorch. Without this line, pip pulls the CUDA build of
-# torch (several GB), which will not fit in a Streamlit Community Cloud
-# build. There is no GPU on that host, so the CPU wheel is what you want
-# anyway.
---extra-index-url https://download.pytorch.org/whl/cpu
+# Default / hosted install: TEXT ONLY.
+#
+# Voice input deliberately is NOT included here. Two reasons:
+#   1. Privacy. On a hosted deployment, transcribing speech means uploading
+#      the recording to that server and processing it there, which contradicts
+#      what this app tells its users.
+#   2. Size. torch + Whisper measured ~650 MB resident, against Streamlit
+#      Community Cloud's documented floor of roughly 690 MB.
+#
+# To enable voice input locally, ALSO install requirements-voice.txt.
 
-# Core UI. st.audio_input (in-browser recording) needs Streamlit >= 1.41;
-# the app falls back to file upload on older versions.
 streamlit>=1.41,<2
-
-# Local speech-to-text. ALSO needs the ffmpeg binary: see packages.txt for
-# Streamlit Community Cloud, or install it yourself locally.
-openai-whisper>=20231117
-torch>=2.2,<3
 
 # Automatic language *suggestion* only. The app works without it.
 langid>=1.1.6,<2

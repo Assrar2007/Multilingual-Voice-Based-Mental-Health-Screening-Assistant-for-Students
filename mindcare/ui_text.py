@@ -4,8 +4,8 @@ APP_NAME = "MindCare"
 TAGLINE = "A quiet place to put your thoughts into words."
 
 WHAT_THIS_IS = """
-**What this is.** A space to write or speak about how your week is going, and
-to see some general ideas and support options in response.
+**What this is.** A space to put into words how your week is going, and to
+see some general ideas and support options in response.
 
 **What this is not.** It is not a test, a screening tool, a diagnosis or a
 crisis service. It cannot tell how you are feeling, and it does not try to.
@@ -19,6 +19,17 @@ PRIVACY_SUMMARY = """
 - Speech-to-text runs **locally on that machine** using Whisper. Audio is
   written to a temporary file only for as long as the model needs it, then
   deleted — on success, on failure and if you cancel.
+- Nothing is sent to an outside service unless you press a button that says it
+  will. Read-aloud is the only such feature, and it asks first.
+- There is no account, no profile, no history, no score and no tracking of you
+  over time.
+"""
+
+PRIVACY_SUMMARY_TEXT_ONLY = """
+- Your words stay on the machine running this app. They are kept only while the
+  page is open and are **not saved to any database**.
+- This version has **no voice input**, so no recording is ever made, uploaded
+  or transcribed.
 - Nothing is sent to an outside service unless you press a button that says it
   will. Read-aloud is the only such feature, and it asks first.
 - There is no account, no profile, no history, no score and no tracking of you
